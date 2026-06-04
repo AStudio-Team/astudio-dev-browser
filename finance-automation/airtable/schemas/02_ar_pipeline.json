@@ -1,0 +1,105 @@
+{
+  "name": "AR Pipeline",
+  "description": "Pre-invoice workflow: project milestones and retainer schedules drive draft invoices into Zoho. Includes AR aging follow-up and dunning workflow.",
+  "tables": [
+    {
+      "name": "Clients",
+      "primary_field": "Client Name",
+      "fields": [
+        {"name": "Client Name", "type": "singleLineText"},
+        {"name": "Zoho Customer ID", "type": "singleLineText"},
+        {"name": "Trade License Number", "type": "singleLineText"},
+        {"name": "TRN VAT Registration", "type": "singleLineText"},
+        {"name": "Country", "type": "singleSelect", "options": ["UAE", "KSA", "Other GCC", "EU", "US", "UK", "Other"]},
+        {"name": "Default Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "VAT Treatment", "type": "singleSelect", "options": ["Standard 5%", "Export Zero-Rated", "Designated Zone", "Out-of-Scope"]},
+        {"name": "Billing Contact Email", "type": "email"},
+        {"name": "Payment Terms Days", "type": "number"},
+        {"name": "Credit Limit AED", "type": "currency"},
+        {"name": "Status", "type": "singleSelect", "options": ["Active", "Hold", "Closed"]},
+        {"name": "KYC Complete", "type": "checkbox"},
+        {"name": "Projects", "type": "multipleRecordLinks", "linked_table": "Projects"}
+      ]
+    },
+    {
+      "name": "Projects",
+      "primary_field": "Project Code",
+      "fields": [
+        {"name": "Project Code", "type": "singleLineText"},
+        {"name": "Project Name", "type": "singleLineText"},
+        {"name": "Client", "type": "multipleRecordLinks", "linked_table": "Clients"},
+        {"name": "Department", "type": "singleSelect", "options": ["Design Studio", "Development", "Strategy", "Production"]},
+        {"name": "Billing Type", "type": "singleSelect", "options": ["Fixed Fee Milestones", "Retainer", "Time and Materials", "Reimbursable"]},
+        {"name": "Contract Value", "type": "currency"},
+        {"name": "Contract Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Income Type CT Tag", "type": "singleSelect", "options": ["QFZP-Qualifying", "QFZP-Non-qualifying", "Mainland-Standard", "Mainland-SBR"]},
+        {"name": "Start Date", "type": "date"},
+        {"name": "End Date", "type": "date"},
+        {"name": "Status", "type": "singleSelect", "options": ["Planning", "Active", "On Hold", "Completed", "Cancelled"]},
+        {"name": "PM Owner", "type": "singleLineText"},
+        {"name": "Milestones", "type": "multipleRecordLinks", "linked_table": "Milestones"}
+      ]
+    },
+    {
+      "name": "Milestones",
+      "primary_field": "Milestone Name",
+      "fields": [
+        {"name": "Milestone Name", "type": "singleLineText"},
+        {"name": "Project", "type": "multipleRecordLinks", "linked_table": "Projects"},
+        {"name": "Amount", "type": "currency"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Planned Invoice Date", "type": "date"},
+        {"name": "Trigger Type", "type": "singleSelect", "options": ["Date Based", "Deliverable Acceptance", "Sign-off Manual"]},
+        {"name": "Status", "type": "singleSelect", "options": ["Not Yet Due", "Ready to Invoice", "Draft Invoice Created", "Invoiced", "Paid"]},
+        {"name": "Zoho Invoice ID", "type": "singleLineText"},
+        {"name": "Notes", "type": "multilineText"}
+      ]
+    },
+    {
+      "name": "Retainer Schedules",
+      "primary_field": "Schedule Name",
+      "fields": [
+        {"name": "Schedule Name", "type": "singleLineText"},
+        {"name": "Client", "type": "multipleRecordLinks", "linked_table": "Clients"},
+        {"name": "Monthly Amount", "type": "currency"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Invoice Day of Month", "type": "number"},
+        {"name": "Start Month", "type": "date"},
+        {"name": "End Month", "type": "date"},
+        {"name": "Active", "type": "checkbox"},
+        {"name": "Zoho Recurring Invoice ID", "type": "singleLineText"}
+      ]
+    },
+    {
+      "name": "AR Aging",
+      "primary_field": "Invoice Number",
+      "description": "Synced from Zoho on hourly schedule. Dunning workflow lives here.",
+      "fields": [
+        {"name": "Invoice Number", "type": "singleLineText"},
+        {"name": "Zoho Invoice ID", "type": "singleLineText"},
+        {"name": "Client", "type": "multipleRecordLinks", "linked_table": "Clients"},
+        {"name": "Invoice Date", "type": "date"},
+        {"name": "Due Date", "type": "date"},
+        {"name": "Amount", "type": "currency"},
+        {"name": "Amount AED", "type": "currency"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Outstanding", "type": "currency"},
+        {"name": "Days Overdue", "type": "number"},
+        {"name": "Aging Bucket", "type": "singleSelect", "options": ["Current", "1-30", "31-60", "61-90", "90+"]},
+        {"name": "Dunning Stage", "type": "singleSelect", "options": ["None", "Reminder 1 Sent", "Reminder 2 Sent", "Final Notice", "Escalated", "Disputed", "Write-off Proposed"]},
+        {"name": "Last Reminder Sent", "type": "dateTime"},
+        {"name": "Next Action Date", "type": "date"},
+        {"name": "Notes", "type": "multilineText"}
+      ]
+    }
+  ],
+  "interfaces": [
+    {"name": "PM Project Dashboard", "purpose": "Per-PM view of their projects, milestones due, and AR exposure"},
+    {"name": "Finance AR Aging", "purpose": "Aging buckets with dunning controls and write-off proposals"}
+  ],
+  "automations": [
+    {"name": "Milestone ready to invoice", "trigger": "When Milestone Status = Ready to Invoice", "action": "Call n8n webhook to create draft invoice in Zoho Books"},
+    {"name": "Auto dunning escalation", "trigger": "Daily at 09:00", "action": "Advance Dunning Stage based on Days Overdue + Last Reminder Sent + client payment history"},
+    {"name": "Retainer monthly trigger", "trigger": "On day-of-month per schedule", "action": "Generate retainer invoice via Zoho recurring invoice or direct API call"}
+  ]
+}

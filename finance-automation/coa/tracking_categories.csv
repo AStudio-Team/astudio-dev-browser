@@ -1,0 +1,25 @@
+Category,Option,Description,Mandatory
+Entity,Mainland LLC,Onshore UAE LLC entity,Yes
+Entity,Free Zone - DMCC,DMCC free zone entity,Yes
+Entity,Free Zone - IFZA,IFZA free zone entity,Yes
+Entity,Free Zone - Other,Other free zone entities,Yes
+Entity,DIFC,DIFC entity uses DEWS scheme not EOSB,Yes
+Income Type,QFZP-Qualifying,Qualifying free zone income taxed 0 percent,Yes
+Income Type,QFZP-Non-qualifying,Non qualifying free zone income taxed 9 percent,Yes
+Income Type,Mainland-Standard,Mainland income subject to 9 percent CT,Yes
+Income Type,Mainland-SBR,Mainland income claiming Small Business Relief,Yes
+Income Type,Out-of-Scope,Non taxable items,Yes
+Department,Design Studio,Brand and visual design team,Yes
+Department,Development,Engineering team,Yes
+Department,Strategy,Strategy and consulting team,Yes
+Department,Production,Production team,Yes
+Department,Operations,Internal operations,Yes
+Department,Sales & BD,Sales and business development,Yes
+Department,Management,Executive management,Yes
+Project,UNASSIGNED,Default option for non project transactions,No
+Client,UNASSIGNED,Default option for non client transactions,No
+VAT Zone,Mainland,Standard 5 percent VAT,Yes
+VAT Zone,Designated Zone,Designated zone treatment goods only,Yes
+VAT Zone,Export Zero-Rated,Zero rated export of services,Yes
+VAT Zone,Reverse Charge,Reverse charge mechanism import services,Yes
+VAT Zone,Out-of-Scope,Out of UAE VAT scope,Yes

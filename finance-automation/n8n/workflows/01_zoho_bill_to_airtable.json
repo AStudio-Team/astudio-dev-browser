@@ -1,0 +1,116 @@
+{
+  "name": "01 — Zoho Bill Created → Airtable AP Queue",
+  "description": "When Zoho fires a Bill.Created webhook, mirror the bill into the Airtable AP Approval Queue and call the agent service to draft GL coding.",
+  "nodes": [
+    {
+      "name": "Zoho Bill Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "zoho/bill-created",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "position": [200, 300]
+    },
+    {
+      "name": "Idempotency Check",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "list",
+        "base": "={{$env.AIRTABLE_BASE_AP}}",
+        "table": "Bills",
+        "filterByFormula": "={{ '{Zoho Bill ID}=\\'' + $json.bill_id + '\\'' }}",
+        "limit": 1
+      },
+      "position": [400, 300]
+    },
+    {
+      "name": "Already Mirrored?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "number": [{"value1": "={{$json.length}}", "operation": "larger", "value2": 0}]
+        }
+      },
+      "position": [600, 300]
+    },
+    {
+      "name": "Skip Duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {"responseCode": 200, "responseBody": "{\"status\":\"already_mirrored\"}"},
+      "position": [800, 200]
+    },
+    {
+      "name": "Get Bill Detail",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.zohoapis.com/books/v3/bills/{{$json.bill_id}}",
+        "queryParameters": {
+          "parameters": [{"name": "organization_id", "value": "={{$env.ZOHO_ORG_ID}}"}]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "zohoOAuth2Api"
+      },
+      "position": [800, 400]
+    },
+    {
+      "name": "Create Airtable Record",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "append",
+        "base": "={{$env.AIRTABLE_BASE_AP}}",
+        "table": "Bills",
+        "fields": {
+          "Bill Reference": "={{$json.bill.bill_number}}",
+          "Zoho Bill ID": "={{$json.bill.bill_id}}",
+          "Vendor": "={{$json.bill.vendor_name}}",
+          "Bill Date": "={{$json.bill.date}}",
+          "Due Date": "={{$json.bill.due_date}}",
+          "Currency": "={{$json.bill.currency_code}}",
+          "Subtotal": "={{$json.bill.sub_total}}",
+          "VAT Amount": "={{$json.bill.tax_total}}",
+          "Total Amount": "={{$json.bill.total}}",
+          "Total Amount AED": "={{$json.bill.total * ($json.bill.exchange_rate || 1)}}",
+          "Status": "Pending Coding Review"
+        }
+      },
+      "position": [1000, 400]
+    },
+    {
+      "name": "Trigger Agent Coding",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AGENT_RUNNER_URL}}/run/code-bill",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {"name": "zoho_bill_id", "value": "={{$json.bill.bill_id}}"},
+            {"name": "vendor_name", "value": "={{$json.bill.vendor_name}}"},
+            {"name": "bill_date", "value": "={{$json.bill.date}}"},
+            {"name": "currency", "value": "={{$json.bill.currency_code}}"},
+            {"name": "subtotal", "value": "={{$json.bill.sub_total}}"},
+            {"name": "vat_amount", "value": "={{$json.bill.tax_total}}"},
+            {"name": "description", "value": "={{$json.bill.notes}}"}
+          ]
+        }
+      },
+      "position": [1200, 400]
+    },
+    {
+      "name": "Ack to Zoho",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {"responseCode": 200, "responseBody": "{\"status\":\"queued\"}"},
+      "position": [1400, 400]
+    }
+  ],
+  "connections": {
+    "Zoho Bill Webhook": {"main": [[{"node": "Idempotency Check"}]]},
+    "Idempotency Check": {"main": [[{"node": "Already Mirrored?"}]]},
+    "Already Mirrored?": {"main": [[{"node": "Skip Duplicate"}], [{"node": "Get Bill Detail"}]]},
+    "Get Bill Detail": {"main": [[{"node": "Create Airtable Record"}]]},
+    "Create Airtable Record": {"main": [[{"node": "Trigger Agent Coding"}]]},
+    "Trigger Agent Coding": {"main": [[{"node": "Ack to Zoho"}]]}
+  }
+}

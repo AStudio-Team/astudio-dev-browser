@@ -1,0 +1,55 @@
+{
+  "name": "Expense Triage",
+  "description": "Pre-Zoho-Expense review surface. Employees submit via Slack/Telegram/Form. AI categorizes and proposes coding. Approver reviews here before push to Zoho Expense.",
+  "tables": [
+    {
+      "name": "Expense Submissions",
+      "primary_field": "Submission Reference",
+      "fields": [
+        {"name": "Submission Reference", "type": "autoNumber"},
+        {"name": "Submitter", "type": "singleLineText"},
+        {"name": "Submitter Email", "type": "email"},
+        {"name": "Submission Date", "type": "createdTime"},
+        {"name": "Receipt Date", "type": "date"},
+        {"name": "Vendor", "type": "singleLineText"},
+        {"name": "Description", "type": "multilineText"},
+        {"name": "Amount", "type": "currency"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Amount AED", "type": "currency"},
+        {"name": "Payment Method", "type": "singleSelect", "options": ["Personal Card - Reimburse", "Corporate Card", "Cash Petty", "Bank Transfer"]},
+        {"name": "Receipt Attachment", "type": "multipleAttachments"},
+        {"name": "AI Extracted Vendor", "type": "singleLineText"},
+        {"name": "AI Extracted Date", "type": "date"},
+        {"name": "AI Extracted Amount", "type": "currency"},
+        {"name": "AI Extracted VAT", "type": "currency"},
+        {"name": "AI Proposed Category", "type": "singleLineText"},
+        {"name": "AI Proposed Project", "type": "singleLineText"},
+        {"name": "AI Proposed Client Billable", "type": "checkbox"},
+        {"name": "AI Confidence", "type": "number"},
+        {"name": "Policy Flags", "type": "multipleSelects", "options": ["Missing Receipt", "Alcohol", "Above Per Diem", "Out of Policy Vendor", "Possible Duplicate", "Late Submission", "VAT Receipt Incomplete"]},
+        {"name": "Final Category", "type": "singleLineText"},
+        {"name": "Final Project", "type": "singleLineText"},
+        {"name": "Client Billable Final", "type": "checkbox"},
+        {"name": "Status", "type": "singleSelect", "options": ["New", "AI Reviewed", "Pending Approval", "Approved", "Rejected", "Pushed to Zoho Expense", "Reimbursed"]},
+        {"name": "Approver", "type": "singleLineText"},
+        {"name": "Zoho Expense ID", "type": "singleLineText"},
+        {"name": "Rejected Reason", "type": "multilineText"}
+      ]
+    },
+    {
+      "name": "Per Diem Policy",
+      "primary_field": "Category",
+      "fields": [
+        {"name": "Category", "type": "singleLineText"},
+        {"name": "Country", "type": "singleLineText"},
+        {"name": "Daily Limit AED", "type": "currency"},
+        {"name": "Requires Receipt Above", "type": "currency"},
+        {"name": "Active", "type": "checkbox"}
+      ]
+    }
+  ],
+  "automations": [
+    {"name": "Duplicate detection", "trigger": "On record create", "action": "Scan last 60 days for same submitter + vendor + amount within AED 5 — set Policy Flag if found"},
+    {"name": "Push approved to Zoho", "trigger": "When Status = Approved", "action": "Call n8n webhook to create Zoho Expense entry"}
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "name": "04 — Monthly Close Orchestrator",
+  "description": "Cron-triggered on day 1 of each month at 08:00 GST. Generates the close task list for the prior period, kicks off agent-driven journal drafts for automatable categories, and posts a Slack briefing.",
+  "nodes": [
+    {
+      "name": "Cron Day 1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {
+        "rule": {"interval": [{"field": "cronExpression", "expression": "0 4 1 * *"}]}
+      },
+      "position": [200, 300]
+    },
+    {
+      "name": "Compute Prior Period",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst y = now.getUTCFullYear();\nconst m = now.getUTCMonth();\nconst prior = new Date(Date.UTC(y, m - 1, 1));\nconst period = prior.toISOString().slice(0, 7);\nconst start = period + '-01';\nconst end = new Date(Date.UTC(prior.getUTCFullYear(), prior.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);\nreturn [{json: {period, period_start: start, period_end: end}}];"
+      },
+      "position": [400, 300]
+    },
+    {
+      "name": "Standard Close Tasks",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const period = $json.period;\nconst tasks = [\n  ['Bank Reconciliation - All Accounts', 'Bank Reconciliation', 'AI Reviewer'],\n  ['AR Cut-off Review', 'AR Cut-off', 'AR Lead'],\n  ['AP Cut-off Review', 'AP Cut-off', 'AP Lead'],\n  ['Accrual - Unbilled Vendor Services', 'Accruals', 'AI Reviewer'],\n  ['Deferred Revenue Release - Retainers', 'Deferred Revenue', 'AI Reviewer'],\n  ['FX Revaluation - Foreign Currency Balances', 'FX Revaluation', 'AI Reviewer'],\n  ['Depreciation Journal', 'Depreciation', 'AI Reviewer'],\n  ['Payroll Accrual', 'Payroll Accrual', 'Finance Lead'],\n  ['EOSB Provision Update', 'EOSB Accrual', 'Finance Lead'],\n  ['Leave Encashment Provision', 'Leave Encashment', 'HR Lead'],\n  ['Inter-Company Eliminations', 'Inter-Company', 'Finance Lead'],\n  ['VAT 201 Return Preparation', 'VAT Return', 'Tax Lead'],\n  ['CT 9% Provision', 'CT Provision', 'Tax Lead'],\n  ['Adjusting Journals Review', 'Adjusting Journals', 'Finance Lead'],\n  ['Management P&L Pack', 'Reporting', 'Finance Lead'],\n  ['Variance Commentary', 'Reporting', 'AI Reviewer'],\n  ['Sign-off - CFO', 'Sign-off', 'CFO']\n];\nreturn tasks.map(([name, category, owner]) => ({json: {Task_Name: name, Period: period, Category: category, Owner: owner, Status: 'Not Started'}}));"
+      },
+      "position": [600, 300]
+    },
+    {
+      "name": "Create Tasks in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "append",
+        "base": "={{$env.AIRTABLE_BASE_CLOSE}}",
+        "table": "Close Tasks",
+        "fields": {
+          "Task Name": "={{$json.Task_Name}}",
+          "Period": "={{$json.Period}}",
+          "Category": "={{$json.Category}}",
+          "Owner": "={{$json.Owner}}",
+          "Status": "={{$json.Status}}",
+          "Due Date": "={{ new Date(Date.now() + 5*86400000).toISOString().slice(0,10) }}"
+        }
+      },
+      "position": [800, 300]
+    },
+    {
+      "name": "Kick Off Agent Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AGENT_RUNNER_URL}}/run/month-end-drafts",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {"name": "period", "value": "={{$('Compute Prior Period').first().json.period}}"},
+            {"name": "period_start", "value": "={{$('Compute Prior Period').first().json.period_start}}"},
+            {"name": "period_end", "value": "={{$('Compute Prior Period').first().json.period_end}}"}
+          ]
+        }
+      },
+      "position": [1000, 300]
+    },
+    {
+      "name": "Slack Briefing",
+      "type": "n8n-nodes-base.slack",
+      "parameters": {
+        "channel": "#finance-close",
+        "text": "=:rocket: Month-end close for *{{$('Compute Prior Period').first().json.period}}* kicked off. Tasks created, agent drafting accrual/deferred-rev/FX/depreciation journals. Approval queue: <{{$env.AIRTABLE_BASE_CLOSE_URL}}|Open punch list>"
+      },
+      "position": [1200, 300]
+    }
+  ],
+  "connections": {
+    "Cron Day 1": {"main": [[{"node": "Compute Prior Period"}]]},
+    "Compute Prior Period": {"main": [[{"node": "Standard Close Tasks"}]]},
+    "Standard Close Tasks": {"main": [[{"node": "Create Tasks in Airtable"}]]},
+    "Create Tasks in Airtable": {"main": [[{"node": "Kick Off Agent Drafts"}]]},
+    "Kick Off Agent Drafts": {"main": [[{"node": "Slack Briefing"}]]}
+  }
+}

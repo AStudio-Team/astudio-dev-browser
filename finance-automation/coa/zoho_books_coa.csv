@@ -1,0 +1,86 @@
+Account Code,Account Name,Account Type,Account Group,Description,Currency,Parent Account,Is Subaccount
+1000,Cash on Hand,Cash,Asset,Petty cash float,AED,,No
+1010,Bank - ENBD AED Current,Bank,Asset,Emirates NBD operating account,AED,,No
+1011,Bank - ADCB AED Current,Bank,Asset,ADCB operating account,AED,,No
+1012,Bank - FAB AED Current,Bank,Asset,First Abu Dhabi Bank operating account,AED,,No
+1013,Bank - Wio AED Current,Bank,Asset,Wio Bank digital operating account,AED,,No
+1020,Bank - ENBD USD Current,Bank,Asset,USD billing receipts,USD,,No
+1021,Bank - ENBD EUR Current,Bank,Asset,EUR billing receipts,EUR,,No
+1030,Stripe Clearing,Bank,Asset,Stripe payouts in transit,USD,,No
+1031,PayTabs Clearing,Bank,Asset,PayTabs payouts in transit,AED,,No
+1100,Accounts Receivable,Accounts Receivable,Asset,Trade debtors,AED,,No
+1110,Unbilled Revenue - WIP,Other Current Asset,Asset,Work delivered not yet invoiced,AED,,No
+1120,Prepayments,Other Current Asset,Asset,Prepaid SaaS subscriptions and insurances,AED,,No
+1130,Employee Advances,Other Current Asset,Asset,Salary and travel advances,AED,,No
+1140,Deposits Receivable,Other Current Asset,Asset,Refundable deposits paid (rent etc),AED,,No
+1200,VAT Recoverable - Input,Other Current Asset,Asset,Input VAT pending offset,AED,,No
+1210,Withholding Tax Receivable,Other Current Asset,Asset,WHT credits from foreign clients,AED,,No
+1500,Fixed Assets - IT Equipment,Fixed Asset,Asset,Laptops servers workstations,AED,,No
+1510,Fixed Assets - Furniture & Fixtures,Fixed Asset,Asset,Office furniture and fittings,AED,,No
+1520,Fixed Assets - Leasehold Improvements,Fixed Asset,Asset,Office fitout capitalized,AED,,No
+1530,Fixed Assets - Software Licenses (Capitalized),Fixed Asset,Asset,Perpetual licenses meeting capitalisation policy,AED,,No
+1590,Accumulated Depreciation,Accumulated Depreciation,Asset,Contra account for fixed assets,AED,,No
+2000,Accounts Payable,Accounts Payable,Liability,Trade creditors,AED,,No
+2010,Accrued Expenses,Other Current Liability,Liability,Accruals for received not invoiced,AED,,No
+2020,Accrued Salaries,Other Current Liability,Liability,Month-end salary accrual,AED,,No
+2030,Accrued Bonuses,Other Current Liability,Liability,Bonus pool accrual,AED,,No
+2100,VAT Payable - Output,Other Current Liability,Liability,Output VAT due to FTA,AED,,No
+2110,VAT Net Payable - Clearing,Other Current Liability,Liability,Net VAT 201 return clearing,AED,,No
+2120,Corporate Tax Payable,Other Current Liability,Liability,UAE CT 9 percent provision,AED,,No
+2130,Withholding Tax Payable,Other Current Liability,Liability,WHT collected on foreign vendor payments,AED,,No
+2200,Deferred Revenue - Retainers,Other Current Liability,Liability,Retainer advances not yet earned,AED,,No
+2210,Deferred Revenue - Milestone Advances,Other Current Liability,Liability,Project advance billings,AED,,No
+2300,EOSB Provision,Long Term Liability,Liability,End of service gratuity accrual,AED,,No
+2310,Leave Encashment Provision,Other Current Liability,Liability,Accrued leave balance liability,AED,,No
+2320,WPS Salaries Clearing,Other Current Liability,Liability,SIF file in transit clearing,AED,,No
+2330,Employee Reimbursements Payable,Other Current Liability,Liability,Approved expense claims awaiting payment,AED,,No
+2400,Credit Cards - Corporate,Credit Card,Liability,Corporate credit card balances,AED,,No
+3000,Share Capital,Equity,Equity,Issued share capital,AED,,No
+3100,Retained Earnings,Equity,Equity,Accumulated retained earnings,AED,,No
+3200,Owner Drawings,Equity,Equity,Distributions to shareholders,AED,,No
+3300,Current Year Earnings,Equity,Equity,Auto computed current year P and L,AED,,No
+4000,Revenue - Design Services,Income,Income,Brand design UI UX visual design fees,AED,,No
+4010,Revenue - Development Services,Income,Income,Web mobile and software development fees,AED,,No
+4020,Revenue - Strategy & Consulting,Income,Income,Strategy research and consulting fees,AED,,No
+4030,Revenue - Retainer Fees,Income,Income,Monthly retainer revenue earned,AED,,No
+4040,Revenue - Media & Production,Income,Income,Production photography video and media,AED,,No
+4050,Revenue - Reimbursable Pass-through,Income,Income,Pass through client reimbursable items,AED,,No
+4060,Revenue - Licensing & Royalties,Income,Income,Asset licensing and royalty income,AED,,No
+4900,FX Gain - Realised,Income,Income,Foreign exchange gain on settlement,AED,,No
+4910,FX Gain - Unrealised,Income,Income,Foreign exchange gain on revaluation,AED,,No
+4990,Other Income,Income,Income,Miscellaneous income,AED,,No
+5000,COGS - Freelancer Fees,Cost of Goods Sold,Expense,External contractor and freelancer fees,AED,,No
+5010,COGS - Subcontractor Fees,Cost of Goods Sold,Expense,Subcontracted agency fees,AED,,No
+5020,COGS - Stock Footage & Licenses,Cost of Goods Sold,Expense,Project stock photo footage and asset licenses,AED,,No
+5030,COGS - Cloud & SaaS Resold,Cost of Goods Sold,Expense,Hosting SaaS billed through to clients,AED,,No
+5040,COGS - Production & Print,Cost of Goods Sold,Expense,Print fabrication and production costs,AED,,No
+5050,COGS - Direct Travel,Cost of Goods Sold,Expense,Billable travel costs incurred on client work,AED,,No
+6000,Salaries & Wages,Expense,Expense,Gross payroll excluding direct project staff,AED,,No
+6010,EOSB Expense,Expense,Expense,End of service gratuity P and L charge,AED,,No
+6020,Medical & Life Insurance,Expense,Expense,Employee medical and life insurance,AED,,No
+6030,Visa Labour & Immigration Fees,Expense,Expense,Visa work permit and immigration fees,AED,,No
+6040,Training & Development,Expense,Expense,Employee training and L and D,AED,,No
+6050,Recruitment Fees,Expense,Expense,Agency and recruitment fees,AED,,No
+6100,Rent - Office,Expense,Expense,Office rent and licence fees,AED,,No
+6110,Utilities & Internet,Expense,Expense,DEWA Etisalat Du utility bills,AED,,No
+6120,Office Supplies,Expense,Expense,Stationery cleaning consumables,AED,,No
+6200,Software Subscriptions - Internal,Expense,Expense,Internal SaaS not resold to clients,AED,,No
+6210,Cloud Hosting - Internal,Expense,Expense,Internal cloud infrastructure,AED,,No
+6300,Marketing & Brand,Expense,Expense,Marketing brand and PR spend,AED,,No
+6310,Sales & Business Development,Expense,Expense,BD events sponsorships sales tools,AED,,No
+6400,Travel - Non-billable,Expense,Expense,Non billable internal travel,AED,,No
+6410,Meals & Entertainment,Expense,Expense,Client meals and entertainment,AED,,No
+6500,Professional Fees - Legal,Expense,Expense,Legal counsel and corporate secretarial,AED,,No
+6510,Professional Fees - Audit,Expense,Expense,External audit fees,AED,,No
+6520,Professional Fees - Tax & Accounting,Expense,Expense,Tax advisory and accounting support,AED,,No
+6600,Bank Charges,Expense,Expense,Bank fees and wire charges,AED,,No
+6610,Payment Processor Fees,Expense,Expense,Stripe PayTabs Checkout.com processor fees,AED,,No
+6700,Depreciation Expense,Expense,Expense,Periodic depreciation charge,AED,,No
+6710,Amortisation Expense,Expense,Expense,Amortisation of intangibles,AED,,No
+6800,Insurance - General,Expense,Expense,Office and general business insurance,AED,,No
+6900,FX Loss - Realised,Expense,Expense,Foreign exchange loss on settlement,AED,,No
+6910,FX Loss - Unrealised,Expense,Expense,Foreign exchange loss on revaluation,AED,,No
+6990,Other Operating Expenses,Expense,Expense,Miscellaneous operating expenses,AED,,No
+7000,Interest Income,Other Income,Income,Bank interest received,AED,,No
+7100,Interest Expense,Other Expense,Expense,Loan and financing interest,AED,,No
+9000,Corporate Tax Expense,Other Expense,Expense,UAE CT 9 percent charge,AED,,No

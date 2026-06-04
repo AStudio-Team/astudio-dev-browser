@@ -1,0 +1,47 @@
+{
+  "mcpServers": {
+    "zoho-books": {
+      "command": "npx",
+      "args": ["-y", "@zoho/books-mcp-server"],
+      "env": {
+        "ZOHO_ORG_ID": "${ZOHO_ORG_ID}",
+        "ZOHO_REGION": "ae",
+        "ZOHO_OAUTH_CLIENT_ID": "${ZOHO_CLIENT_ID}",
+        "ZOHO_OAUTH_CLIENT_SECRET": "${ZOHO_CLIENT_SECRET}",
+        "ZOHO_OAUTH_REFRESH_TOKEN": "${ZOHO_REFRESH_TOKEN}"
+      },
+      "scopes": [
+        "ZohoBooks.invoices.READ",
+        "ZohoBooks.bills.READ",
+        "ZohoBooks.contacts.READ",
+        "ZohoBooks.banking.READ",
+        "ZohoBooks.journals.READ",
+        "ZohoBooks.reports.READ",
+        "ZohoBooks.projects.READ"
+      ],
+      "note": "Read-only scopes. All writes go through the typed-tool FastAPI layer where policy is enforced."
+    },
+    "astudio-finance-tools": {
+      "type": "http",
+      "url": "${TOOLS_URL}",
+      "headers": {
+        "X-API-Token": "${TOOLS_API_TOKEN}",
+        "X-Caller": "agent/finance"
+      },
+      "note": "The policy-gated typed tools service. Every write to Zoho funnels through here."
+    },
+    "airtable": {
+      "command": "npx",
+      "args": ["-y", "@airtable/mcp-server"],
+      "env": {"AIRTABLE_API_KEY": "${AIRTABLE_API_KEY}"},
+      "note": "Reads across the 6 finance bases. Writes only via the typed-tool service."
+    }
+  },
+  "agent": {
+    "model": "claude-sonnet-4-6",
+    "fallback_for_complex_reviews": "claude-opus-4-7",
+    "system_prompt_file": "agents/claude_finance_agent.md",
+    "max_tokens_per_run": 50000,
+    "tool_timeout_seconds": 60
+  }
+}

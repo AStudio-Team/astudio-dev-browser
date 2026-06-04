@@ -1,0 +1,87 @@
+{
+  "name": "02 — Airtable Bill Approval → Zoho Payment",
+  "description": "Triggered when an Airtable bill record transitions to 'Approved - Awaiting Payment'. Calls the typed tool service /v1/bills/pay which enforces policy. Updates Airtable with result.",
+  "nodes": [
+    {
+      "name": "Airtable Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {"path": "airtable/bill-approved", "httpMethod": "POST", "responseMode": "responseNode"},
+      "position": [200, 300]
+    },
+    {
+      "name": "Validate Payload",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {"value1": "={{$json.zoho_bill_id}}", "operation": "isNotEmpty"},
+            {"value1": "={{$json.approver_l1}}", "operation": "isNotEmpty"}
+          ]
+        }
+      },
+      "position": [400, 300]
+    },
+    {
+      "name": "Reject Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {"responseCode": 400, "responseBody": "{\"error\":\"missing required fields\"}"},
+      "position": [600, 200]
+    },
+    {
+      "name": "Call Pay Bill Tool",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.TOOLS_URL}}/v1/bills/pay",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "X-API-Token", "value": "={{$env.TOOLS_API_TOKEN}}"},
+            {"name": "X-Caller", "value": "n8n/airtable-approval"},
+            {"name": "X-Agent-Run-Id", "value": "={{$json.run_id || $execution.id}}"}
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {"name": "zoho_bill_id", "value": "={{$json.zoho_bill_id}}"},
+            {"name": "amount_aed", "value": "={{$json.amount_aed}}"},
+            {"name": "bank_account_code", "value": "={{$json.bank_account_code}}"},
+            {"name": "approver_l1", "value": "={{$json.approver_l1}}"},
+            {"name": "approver_l2", "value": "={{$json.approver_l2}}"},
+            {"name": "idempotency_key", "value": "={{$json.airtable_record_id + '-' + $json.zoho_bill_id}}"}
+          ]
+        }
+      },
+      "position": [600, 400]
+    },
+    {
+      "name": "Update Airtable With Result",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "update",
+        "base": "={{$env.AIRTABLE_BASE_AP}}",
+        "table": "Bills",
+        "id": "={{$json.airtable_record_id}}",
+        "fields": {
+          "Status": "={{$json.status === 'posted' ? 'Paid' : 'On Hold - Query'}}",
+          "Rejected Reason": "={{$json.block_reason || ''}}",
+          "Posted Back To Zoho At": "={{$json.status === 'posted' ? $now : null}}"
+        }
+      },
+      "position": [800, 400]
+    },
+    {
+      "name": "Ack",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {"responseCode": 200, "responseBody": "={{ JSON.stringify($json) }}"},
+      "position": [1000, 400]
+    }
+  ],
+  "connections": {
+    "Airtable Approval Webhook": {"main": [[{"node": "Validate Payload"}]]},
+    "Validate Payload": {"main": [[{"node": "Call Pay Bill Tool"}], [{"node": "Reject Invalid"}]]},
+    "Call Pay Bill Tool": {"main": [[{"node": "Update Airtable With Result"}]]},
+    "Update Airtable With Result": {"main": [[{"node": "Ack"}]]}
+  }
+}

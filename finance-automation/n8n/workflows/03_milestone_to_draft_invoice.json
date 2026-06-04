@@ -1,0 +1,91 @@
+{
+  "name": "03 — AR Milestone Ready → Draft Zoho Invoice",
+  "description": "When an Airtable Milestone moves to 'Ready to Invoice', generate a draft invoice in Zoho Books via typed tool. Sets milestone to 'Draft Invoice Created' on success.",
+  "nodes": [
+    {
+      "name": "Milestone Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {"path": "airtable/milestone-ready", "httpMethod": "POST", "responseMode": "responseNode"},
+      "position": [200, 300]
+    },
+    {
+      "name": "Fetch Project Detail",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "list",
+        "base": "={{$env.AIRTABLE_BASE_AR}}",
+        "table": "Projects",
+        "filterByFormula": "={{ '{Project Code}=\\'' + $json.project_code + '\\'' }}",
+        "limit": 1
+      },
+      "position": [400, 300]
+    },
+    {
+      "name": "Create Draft Invoice",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.TOOLS_URL}}/v1/invoices/create",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "X-API-Token", "value": "={{$env.TOOLS_API_TOKEN}}"},
+            {"name": "X-Caller", "value": "n8n/milestone"}
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {"name": "zoho_customer_id", "value": "={{$json.zoho_customer_id}}"},
+            {"name": "project_code", "value": "={{$json.project_code}}"},
+            {"name": "milestone_name", "value": "={{$json.milestone_name}}"},
+            {"name": "line_items", "value": "={{$json.line_items}}"},
+            {"name": "currency", "value": "={{$json.currency}}"},
+            {"name": "income_type", "value": "={{$json.income_type}}"},
+            {"name": "vat_treatment", "value": "={{$json.vat_treatment}}"},
+            {"name": "due_date", "value": "={{$json.due_date}}"},
+            {"name": "idempotency_key", "value": "={{$json.milestone_id}}"}
+          ]
+        }
+      },
+      "position": [600, 300]
+    },
+    {
+      "name": "Update Milestone Status",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "update",
+        "base": "={{$env.AIRTABLE_BASE_AR}}",
+        "table": "Milestones",
+        "id": "={{$json.milestone_record_id}}",
+        "fields": {
+          "Status": "Draft Invoice Created",
+          "Zoho Invoice ID": "={{$json.invoice_id}}"
+        }
+      },
+      "position": [800, 300]
+    },
+    {
+      "name": "Notify PM",
+      "type": "n8n-nodes-base.slack",
+      "parameters": {
+        "channel": "={{$json.pm_slack_id}}",
+        "text": "=Draft invoice for milestone *{{$json.milestone_name}}* created in Zoho Books. Review and send: https://books.zoho.com/app#/invoices/{{$json.invoice_id}}"
+      },
+      "position": [1000, 300]
+    },
+    {
+      "name": "Ack",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {"responseCode": 200},
+      "position": [1200, 300]
+    }
+  ],
+  "connections": {
+    "Milestone Webhook": {"main": [[{"node": "Fetch Project Detail"}]]},
+    "Fetch Project Detail": {"main": [[{"node": "Create Draft Invoice"}]]},
+    "Create Draft Invoice": {"main": [[{"node": "Update Milestone Status"}]]},
+    "Update Milestone Status": {"main": [[{"node": "Notify PM"}]]},
+    "Notify PM": {"main": [[{"node": "Ack"}]]}
+  }
+}

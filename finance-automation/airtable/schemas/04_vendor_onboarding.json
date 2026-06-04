@@ -1,0 +1,76 @@
+{
+  "name": "Vendor Onboarding & KYC",
+  "description": "Vendor master data with dual-control on bank detail changes. This is the #1 fraud vector — agent has NO write permission on this base.",
+  "tables": [
+    {
+      "name": "Vendors",
+      "primary_field": "Vendor Legal Name",
+      "fields": [
+        {"name": "Vendor Legal Name", "type": "singleLineText"},
+        {"name": "Trading Name", "type": "singleLineText"},
+        {"name": "Zoho Vendor ID", "type": "singleLineText"},
+        {"name": "Country of Incorporation", "type": "singleLineText"},
+        {"name": "Trade License Number", "type": "singleLineText"},
+        {"name": "Trade License Expiry", "type": "date"},
+        {"name": "Trade License Doc", "type": "multipleAttachments"},
+        {"name": "TRN VAT Number", "type": "singleLineText"},
+        {"name": "TRN Verified", "type": "checkbox", "description": "Verified against FTA TRN Verification portal"},
+        {"name": "TRN Verified Date", "type": "date"},
+        {"name": "Bank Name", "type": "singleLineText"},
+        {"name": "Bank Account Number / IBAN", "type": "singleLineText"},
+        {"name": "Swift / BIC", "type": "singleLineText"},
+        {"name": "Bank Letter Doc", "type": "multipleAttachments", "description": "Required for bank detail verification"},
+        {"name": "Bank Details Last Changed", "type": "dateTime"},
+        {"name": "Bank Detail Change Approver L1", "type": "singleLineText"},
+        {"name": "Bank Detail Change Approver L2", "type": "singleLineText"},
+        {"name": "UBO Disclosed", "type": "checkbox"},
+        {"name": "UBO Details", "type": "multilineText"},
+        {"name": "Sanctions Screening Status", "type": "singleSelect", "options": ["Pending", "Clear", "Flag - Review", "Blocked"]},
+        {"name": "Sanctions Last Screened", "type": "date"},
+        {"name": "Contact Person", "type": "singleLineText"},
+        {"name": "Contact Email", "type": "email"},
+        {"name": "Contact Phone", "type": "phoneNumber"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Payment Terms Days", "type": "number"},
+        {"name": "Status", "type": "singleSelect", "options": ["Draft", "Pending KYC", "Pending Bank Verification", "Active", "Hold", "Blocked"]},
+        {"name": "First Onboarded", "type": "createdTime"},
+        {"name": "Activated Date", "type": "date"}
+      ]
+    },
+    {
+      "name": "Bank Detail Change Log",
+      "primary_field": "Change ID",
+      "description": "Immutable audit log of every bank detail change. Never deleted.",
+      "fields": [
+        {"name": "Change ID", "type": "autoNumber"},
+        {"name": "Vendor", "type": "multipleRecordLinks", "linked_table": "Vendors"},
+        {"name": "Old Bank Name", "type": "singleLineText"},
+        {"name": "Old IBAN", "type": "singleLineText"},
+        {"name": "New Bank Name", "type": "singleLineText"},
+        {"name": "New IBAN", "type": "singleLineText"},
+        {"name": "Change Source", "type": "singleSelect", "options": ["Vendor Email", "Vendor Portal", "Vendor Phone Call Verified", "Letter Received", "Bank Confirmation"]},
+        {"name": "Source Document", "type": "multipleAttachments"},
+        {"name": "Phone Call Verification Date", "type": "date", "description": "Verified by callback to known vendor phone number"},
+        {"name": "Approver L1", "type": "singleLineText"},
+        {"name": "Approver L1 Date", "type": "dateTime"},
+        {"name": "Approver L2", "type": "singleLineText"},
+        {"name": "Approver L2 Date", "type": "dateTime"},
+        {"name": "Status", "type": "singleSelect", "options": ["Pending L1", "Pending L2", "Applied", "Rejected"]},
+        {"name": "Posted to Zoho At", "type": "dateTime"}
+      ]
+    }
+  ],
+  "interfaces": [
+    {"name": "Vendor Onboarding Wizard", "purpose": "Step-by-step intake form for new vendors"},
+    {"name": "Bank Change Approval Queue", "purpose": "Dual-control review surface for bank detail changes"}
+  ],
+  "automations": [
+    {"name": "Block bank changes without phone verification", "trigger": "When Change Source != 'Phone Call Verified' AND Phone Call Verification Date is empty", "action": "Set Status to 'Rejected' with reason 'Phone callback verification required'"},
+    {"name": "Notify finance lead on L1 approval", "trigger": "When Bank Detail Change Status = 'Pending L2'", "action": "Send Slack DM to finance lead with full change details"}
+  ],
+  "agent_permissions": {
+    "read": true,
+    "write": false,
+    "rationale": "Vendor master data and bank details are the highest-fraud-risk surface in finance. AI agents may READ for lookup, but writes are human-only with dual control."
+  }
+}

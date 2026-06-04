@@ -1,0 +1,134 @@
+{
+  "name": "05 — AR Aging Sync + Dunning",
+  "description": "Hourly sync of Zoho AR aging into Airtable, then daily at 09:00 GST advance dunning stages, generate reminder emails, and escalate >90-day overdue to finance lead.",
+  "nodes": [
+    {
+      "name": "Hourly Sync Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 * * * *"}]}},
+      "position": [200, 200]
+    },
+    {
+      "name": "Pull Zoho Aging",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.TOOLS_URL}}/v1/aging",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "X-API-Token", "value": "={{$env.TOOLS_API_TOKEN}}"}]}
+      },
+      "position": [400, 200]
+    },
+    {
+      "name": "Upsert Aging Rows",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const rows = $json.aging || [];\nreturn rows.map(r => ({json: r}));"
+      },
+      "position": [600, 200]
+    },
+    {
+      "name": "Write to Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "base": "={{$env.AIRTABLE_BASE_AR}}",
+        "table": "AR Aging",
+        "matchingColumns": ["Zoho Invoice ID"]
+      },
+      "position": [800, 200]
+    },
+    {
+      "name": "Daily Dunning Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 5 * * 1-5"}]}},
+      "position": [200, 500]
+    },
+    {
+      "name": "Fetch Overdue",
+      "type": "n8n-nodes-base.airtable",
+      "parameters": {
+        "operation": "list",
+        "base": "={{$env.AIRTABLE_BASE_AR}}",
+        "table": "AR Aging",
+        "filterByFormula": "AND({Days Overdue}>0, {Outstanding}>0)"
+      },
+      "position": [400, 500]
+    },
+    {
+      "name": "Classify Stage",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst out = [];\nfor (const it of items) {\n  const f = it.json.fields;\n  const days = f['Days Overdue'] || 0;\n  let nextStage = f['Dunning Stage'];\n  if (days >= 1 && days < 14 && !nextStage) nextStage = 'Reminder 1 Sent';\n  else if (days >= 14 && days < 30 && nextStage !== 'Reminder 2 Sent') nextStage = 'Reminder 2 Sent';\n  else if (days >= 30 && days < 60 && nextStage !== 'Final Notice') nextStage = 'Final Notice';\n  else if (days >= 60) nextStage = 'Escalated';\n  out.push({json: {id: it.json.id, fields: f, nextStage}});\n}\nreturn out;"
+      },
+      "position": [600, 500]
+    },
+    {
+      "name": "Branch on Stage",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "dataPropertyName": "nextStage",
+        "values": {
+          "string": [
+            {"value2": "Reminder 1 Sent"},
+            {"value2": "Reminder 2 Sent"},
+            {"value2": "Final Notice"},
+            {"value2": "Escalated"}
+          ]
+        }
+      },
+      "position": [800, 500]
+    },
+    {
+      "name": "Send Reminder 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AGENT_RUNNER_URL}}/run/draft-dunning-email",
+        "sendBody": true,
+        "bodyParameters": {"parameters": [{"name": "stage", "value": "reminder_1"}, {"name": "invoice", "value": "={{$json.fields}}"}]}
+      },
+      "position": [1000, 350]
+    },
+    {
+      "name": "Send Reminder 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AGENT_RUNNER_URL}}/run/draft-dunning-email",
+        "sendBody": true,
+        "bodyParameters": {"parameters": [{"name": "stage", "value": "reminder_2"}, {"name": "invoice", "value": "={{$json.fields}}"}]}
+      },
+      "position": [1000, 450]
+    },
+    {
+      "name": "Send Final Notice",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AGENT_RUNNER_URL}}/run/draft-dunning-email",
+        "sendBody": true,
+        "bodyParameters": {"parameters": [{"name": "stage", "value": "final_notice"}, {"name": "invoice", "value": "={{$json.fields}}"}]}
+      },
+      "position": [1000, 550]
+    },
+    {
+      "name": "Escalate to Finance Lead",
+      "type": "n8n-nodes-base.slack",
+      "parameters": {
+        "channel": "#finance-escalations",
+        "text": "=:warning: Invoice {{$json.fields['Invoice Number']}} for {{$json.fields['Client']}} is {{$json.fields['Days Overdue']}} days overdue — AED {{$json.fields['Outstanding']}}. Decide: write-off / legal / settlement."
+      },
+      "position": [1000, 650]
+    }
+  ],
+  "connections": {
+    "Hourly Sync Trigger": {"main": [[{"node": "Pull Zoho Aging"}]]},
+    "Pull Zoho Aging": {"main": [[{"node": "Upsert Aging Rows"}]]},
+    "Upsert Aging Rows": {"main": [[{"node": "Write to Airtable"}]]},
+    "Daily Dunning Trigger": {"main": [[{"node": "Fetch Overdue"}]]},
+    "Fetch Overdue": {"main": [[{"node": "Classify Stage"}]]},
+    "Classify Stage": {"main": [[{"node": "Branch on Stage"}]]},
+    "Branch on Stage": {"main": [[{"node": "Send Reminder 1"}], [{"node": "Send Reminder 2"}], [{"node": "Send Final Notice"}], [{"node": "Escalate to Finance Lead"}]]}
+  }
+}

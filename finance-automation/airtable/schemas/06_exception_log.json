@@ -1,0 +1,49 @@
+{
+  "name": "Exception Log",
+  "description": "Every decision the agent could not auto-resolve lands here. Drives the daily review queue and the monthly aggregate review.",
+  "tables": [
+    {
+      "name": "Exceptions",
+      "primary_field": "Exception ID",
+      "fields": [
+        {"name": "Exception ID", "type": "autoNumber"},
+        {"name": "Raised At", "type": "createdTime"},
+        {"name": "Source", "type": "singleSelect", "options": ["AP Bill Coding", "Bank Reconciliation", "Expense Triage", "AR Dunning", "Vendor Onboarding", "Payroll Variance", "VAT Coding", "CT Tagging", "Journal Draft", "Other"]},
+        {"name": "Severity", "type": "singleSelect", "options": ["Info", "Low", "Medium", "High", "Critical"]},
+        {"name": "Reason Code", "type": "singleSelect", "options": ["Low Confidence", "Policy Violation", "Missing Data", "Ambiguous", "New Pattern", "Above Threshold", "Sanctions Hit", "Duplicate Suspected", "Outside Approved Allowlist", "Other"]},
+        {"name": "Description", "type": "multilineText"},
+        {"name": "Related Record URL", "type": "url"},
+        {"name": "Related Zoho ID", "type": "singleLineText"},
+        {"name": "Agent Run ID", "type": "singleLineText", "description": "Links back to the audit log entry"},
+        {"name": "Proposed Action", "type": "multilineText"},
+        {"name": "Status", "type": "singleSelect", "options": ["Open", "Assigned", "Resolved - Approved", "Resolved - Rejected", "Resolved - Policy Updated", "Stale"]},
+        {"name": "Assignee", "type": "singleLineText"},
+        {"name": "Resolved By", "type": "singleLineText"},
+        {"name": "Resolved At", "type": "dateTime"},
+        {"name": "Resolution Notes", "type": "multilineText"},
+        {"name": "Time to Resolve Minutes", "type": "number"}
+      ]
+    },
+    {
+      "name": "Monthly Review",
+      "primary_field": "Period",
+      "fields": [
+        {"name": "Period", "type": "singleLineText"},
+        {"name": "Total Exceptions", "type": "number"},
+        {"name": "Critical Exceptions", "type": "number"},
+        {"name": "Auto-Resolution Rate %", "type": "number"},
+        {"name": "Avg Time to Resolve Minutes", "type": "number"},
+        {"name": "Agent Token Cost USD", "type": "currency"},
+        {"name": "Hours Saved vs Baseline", "type": "number"},
+        {"name": "Top 3 Exception Categories", "type": "multilineText"},
+        {"name": "Proposed Policy Changes", "type": "multilineText"},
+        {"name": "Approved By", "type": "singleLineText"},
+        {"name": "Approved At", "type": "dateTime"}
+      ]
+    }
+  ],
+  "interfaces": [
+    {"name": "Daily Triage Queue", "purpose": "Open exceptions sorted by severity then age"},
+    {"name": "Monthly Performance Dashboard", "purpose": "Aggregate metrics and policy-change proposals — this is your monthly approval surface"}
+  ]
+}

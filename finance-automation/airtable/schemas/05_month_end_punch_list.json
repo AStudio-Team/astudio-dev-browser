@@ -1,0 +1,66 @@
+{
+  "name": "Month-End Punch List",
+  "description": "Orchestration board for the entire close. Each task is auto-created on day 1 of month-end. Agent drafts journals where applicable. Human signs off.",
+  "tables": [
+    {
+      "name": "Close Tasks",
+      "primary_field": "Task Name",
+      "fields": [
+        {"name": "Task Name", "type": "singleLineText"},
+        {"name": "Period", "type": "singleLineText", "description": "YYYY-MM"},
+        {"name": "Category", "type": "singleSelect", "options": ["Bank Reconciliation", "AR Cut-off", "AP Cut-off", "Accruals", "Deferred Revenue", "FX Revaluation", "Depreciation", "Payroll Accrual", "EOSB Accrual", "Leave Encashment", "Inter-Company", "VAT Return", "CT Provision", "Adjusting Journals", "Reporting", "Sign-off"]},
+        {"name": "Owner", "type": "singleLineText"},
+        {"name": "Due Date", "type": "date"},
+        {"name": "Status", "type": "singleSelect", "options": ["Not Started", "In Progress - Agent", "Awaiting Human Review", "In Progress - Human", "Done", "Blocked"]},
+        {"name": "Agent Draft Available", "type": "checkbox"},
+        {"name": "Agent Output", "type": "multilineText"},
+        {"name": "Linked Journal Drafts", "type": "multipleRecordLinks", "linked_table": "Journal Drafts"},
+        {"name": "Human Notes", "type": "multilineText"},
+        {"name": "Signed Off By", "type": "singleLineText"},
+        {"name": "Signed Off At", "type": "dateTime"}
+      ]
+    },
+    {
+      "name": "Journal Drafts",
+      "primary_field": "Draft Reference",
+      "fields": [
+        {"name": "Draft Reference", "type": "autoNumber"},
+        {"name": "Period", "type": "singleLineText"},
+        {"name": "Journal Type", "type": "singleSelect", "options": ["Accrual", "Prepayment Release", "Depreciation", "FX Revaluation", "Deferred Revenue Release", "Payroll Accrual", "EOSB Accrual", "Inter-Company", "Reclass", "Adjustment"]},
+        {"name": "Narrative", "type": "multilineText"},
+        {"name": "Lines JSON", "type": "multilineText", "description": "Array of {account, debit, credit, tracking_categories}"},
+        {"name": "Total Debit", "type": "currency"},
+        {"name": "Total Credit", "type": "currency"},
+        {"name": "Balanced", "type": "checkbox"},
+        {"name": "Source", "type": "singleSelect", "options": ["Rule-Based", "AI Draft", "Manual"]},
+        {"name": "Source Rule ID", "type": "singleLineText"},
+        {"name": "Status", "type": "singleSelect", "options": ["Draft", "Pending Review", "Approved - Awaiting Post", "Posted to Zoho", "Rejected"]},
+        {"name": "Approver", "type": "singleLineText"},
+        {"name": "Zoho Journal ID", "type": "singleLineText"},
+        {"name": "Posted At", "type": "dateTime"}
+      ]
+    },
+    {
+      "name": "Anomalies",
+      "primary_field": "Anomaly ID",
+      "fields": [
+        {"name": "Anomaly ID", "type": "autoNumber"},
+        {"name": "Period", "type": "singleLineText"},
+        {"name": "Detected At", "type": "createdTime"},
+        {"name": "Category", "type": "singleSelect", "options": ["P&L Variance", "Balance Sheet Variance", "Unreconciled Bank Item", "Unmatched AR/AP", "FX Anomaly", "Duplicate Suspected", "Round Trip", "Vendor Concentration", "Other"]},
+        {"name": "Description", "type": "multilineText"},
+        {"name": "AI Severity", "type": "singleSelect", "options": ["Info", "Low", "Medium", "High", "Critical"]},
+        {"name": "AI Suggested Action", "type": "multilineText"},
+        {"name": "Status", "type": "singleSelect", "options": ["Open", "Acknowledged", "Investigating", "Resolved", "False Positive"]},
+        {"name": "Resolution Notes", "type": "multilineText"},
+        {"name": "Resolved By", "type": "singleLineText"},
+        {"name": "Resolved At", "type": "dateTime"}
+      ]
+    }
+  ],
+  "automations": [
+    {"name": "Generate close task list on day 1", "trigger": "Cron: 1st of each month at 08:00", "action": "Create 20+ standard close tasks for the prior period"},
+    {"name": "Trigger agent draft generation", "trigger": "When Close Task Status = 'Not Started' AND category is automatable", "action": "Call n8n webhook → agent → draft journal back to Journal Drafts"},
+    {"name": "Block close completion if anomalies open", "trigger": "When Sign-off task Status changes to 'Done'", "action": "If any Anomaly Status = Open with Severity >= High, revert and notify"}
+  ]
+}

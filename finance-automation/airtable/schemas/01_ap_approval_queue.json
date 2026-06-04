@@ -1,0 +1,82 @@
+{
+  "name": "AP Approval Queue",
+  "description": "Mirror of Zoho Books bills awaiting human approval. Bills are pulled in via webhook on creation. Approvers act here, callback posts approval back to Zoho.",
+  "tables": [
+    {
+      "name": "Bills",
+      "primary_field": "Bill Reference",
+      "fields": [
+        {"name": "Bill Reference", "type": "singleLineText", "description": "Vendor bill number or generated reference"},
+        {"name": "Zoho Bill ID", "type": "singleLineText", "description": "Idempotency key from Zoho Books"},
+        {"name": "Vendor", "type": "singleLineText"},
+        {"name": "Vendor Trade License", "type": "singleLineText", "description": "Required for VAT recoverability"},
+        {"name": "Bill Date", "type": "date"},
+        {"name": "Due Date", "type": "date"},
+        {"name": "Currency", "type": "singleSelect", "options": ["AED", "USD", "EUR", "GBP", "SAR"]},
+        {"name": "Subtotal", "type": "currency", "options": {"precision": 2, "symbol": ""}},
+        {"name": "VAT Amount", "type": "currency", "options": {"precision": 2, "symbol": ""}},
+        {"name": "Total Amount", "type": "currency", "options": {"precision": 2, "symbol": ""}},
+        {"name": "Total Amount AED", "type": "currency", "description": "FX converted using Zoho rate at bill date"},
+        {"name": "VAT Treatment", "type": "singleSelect", "options": ["Standard 5%", "Designated Zone", "Reverse Charge", "Zero-Rated", "Exempt", "Out-of-Scope"]},
+        {"name": "AI Proposed GL Account", "type": "singleLineText", "description": "Suggestion from agent — human can override"},
+        {"name": "AI Proposed Project", "type": "singleLineText"},
+        {"name": "AI Proposed Department", "type": "singleLineText"},
+        {"name": "AI Confidence", "type": "number", "options": {"precision": 2}, "description": "0-1 score"},
+        {"name": "AI Reasoning", "type": "multilineText"},
+        {"name": "Final GL Account", "type": "singleLineText"},
+        {"name": "Final Project", "type": "singleLineText"},
+        {"name": "Final Department", "type": "singleLineText"},
+        {"name": "Attachments", "type": "multipleAttachments", "description": "Bill PDF and supporting documents"},
+        {"name": "Status", "type": "singleSelect", "options": ["Pending Coding Review", "Pending Approval L1", "Pending Approval L2", "Approved - Awaiting Payment", "Paid", "Rejected", "On Hold - Query"]},
+        {"name": "Requires Dual Control", "type": "checkbox", "description": "Auto-set when amount > threshold or new vendor"},
+        {"name": "Approver L1", "type": "singleLineText"},
+        {"name": "Approver L2", "type": "singleLineText", "description": "Required if Requires Dual Control"},
+        {"name": "Approved At L1", "type": "dateTime"},
+        {"name": "Approved At L2", "type": "dateTime"},
+        {"name": "Rejected Reason", "type": "multilineText"},
+        {"name": "Posted Back To Zoho At", "type": "dateTime"},
+        {"name": "Created At", "type": "createdTime"},
+        {"name": "Last Modified", "type": "lastModifiedTime"}
+      ]
+    },
+    {
+      "name": "Policy Rules",
+      "primary_field": "Rule Name",
+      "fields": [
+        {"name": "Rule Name", "type": "singleLineText"},
+        {"name": "Amount Threshold AED", "type": "currency"},
+        {"name": "Dual Control Required Above", "type": "currency"},
+        {"name": "Auto Approve Below", "type": "currency", "description": "Trusted vendor + below this amount = auto approve"},
+        {"name": "Vendor Allowlist", "type": "multilineText"},
+        {"name": "Active", "type": "checkbox"}
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "Approver Dashboard",
+      "purpose": "Single page for L1 and L2 approvers showing only bills pending their action with one-click approve / reject / query buttons"
+    },
+    {
+      "name": "AP Manager View",
+      "purpose": "Aggregate view across all bills with aging, exception count, and posted-back stats"
+    }
+  ],
+  "automations": [
+    {
+      "name": "Auto-set Dual Control flag",
+      "trigger": "When record created or Total Amount AED updated",
+      "action": "If Total Amount AED >= 25000 OR vendor not in allowlist for last 90 days, set Requires Dual Control = true"
+    },
+    {
+      "name": "Notify L1 on coding completion",
+      "trigger": "When Status changes to 'Pending Approval L1'",
+      "action": "Send Slack DM to assigned L1 approver"
+    },
+    {
+      "name": "Post approval back to Zoho",
+      "trigger": "When Status changes to 'Approved - Awaiting Payment'",
+      "action": "POST webhook to n8n with bill_id and approver names"
+    }
+  ]
+}
